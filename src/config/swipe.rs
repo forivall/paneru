@@ -8,6 +8,12 @@ pub enum SwipeGestureDirection {
     Reversed,
 }
 
+#[derive(Clone, Debug, Deserialize)]
+pub enum ScrollGestureDirection {
+    Natural,
+    Reversed,
+}
+
 #[derive(Deserialize, Clone, Debug, Default)]
 pub struct SwipeOptions {
     /// Swipe sensitivity multiplier. Lower values = less distance per finger
@@ -50,4 +56,7 @@ pub struct ScrollOptions {
     /// switches virtual workspaces vertically instead of scrolling horizontally.
     #[serde(default, deserialize_with = "deserialize_modifier")]
     pub vertical_modifier: Option<Modifiers>,
+
+    /// Which direction scroll wheel should move windows.
+    pub direction: Option<ScrollGestureDirection>,
 }

@@ -18,6 +18,7 @@ use stdext::function_name;
 use tracing::{error, info, warn};
 
 use self::decorations::BorderRadiusOption;
+use self::swipe::ScrollGestureDirection;
 use self::swipe::SwipeGestureDirection;
 use crate::{
     commands::{Command, Direction, MouseMove, MoveFocus, Operation, ResizeDirection},
@@ -758,6 +759,16 @@ impl Config {
             .as_ref()
             .and_then(|swipe| swipe.scroll.as_ref())
             .and_then(|scroll| scroll.vertical_modifier)
+    }
+
+    pub fn swipe_scroll_direction(&self) -> ScrollGestureDirection {
+        let config = self.inner();
+        config
+            .swipe
+            .as_ref()
+            .and_then(|swipe| swipe.scroll.as_ref())
+            .and_then(|scroll| scroll.direction.clone())
+            .unwrap_or(ScrollGestureDirection::Natural)
     }
 
     pub fn window_dim_ratio(&self, is_dark: bool) -> Option<f32> {

@@ -11,7 +11,7 @@ use tracing::{Level, instrument};
 
 use crate::commands::{Command, Direction, Operation};
 use crate::config::Config;
-use crate::config::swipe::SwipeGestureDirection;
+use crate::config::swipe::{ScrollGestureDirection, SwipeGestureDirection};
 use crate::ecs::layout::{Column, LayoutStrip};
 use crate::ecs::params::{ActiveDisplay, Windows};
 use crate::ecs::{
@@ -115,9 +115,16 @@ fn swipe_gesture(
 
     if has_scroll_event {
         let viewport_width = f64::from(active_display.bounds().width());
-        let direction_modifier = match config.swipe_gesture_direction() {
-            SwipeGestureDirection::Natural => -1.0,
-            SwipeGestureDirection::Reversed => 1.0,
+        let direction_modifier = if has_gesture_event {
+            match config.swipe_gesture_direction() {
+                SwipeGestureDirection::Natural => -1.0,
+                SwipeGestureDirection::Reversed => 1.0,
+            }
+        } else {
+            match config.swipe_scroll_direction() {
+                ScrollGestureDirection::Natural => 1.0,
+                ScrollGestureDirection::Reversed => -1.0,
+            }
         };
 
         let dt = time.delta_secs_f64();
