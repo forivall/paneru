@@ -344,6 +344,7 @@ pub fn parse_command(argv: &[&str]) -> Result<Command> {
     let cmd = *argv.first().unwrap_or(&empty);
 
     let out = match cmd {
+        "reloadstate" => Command::ReloadState,
         "printstate" => Command::PrintState,
         "window" => Command::Window(parse_operation(&argv[1..])?),
         "mouse" => Command::Mouse(parse_mouse_move(&argv[1..])?),

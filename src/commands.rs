@@ -19,8 +19,8 @@ use crate::ecs::layout::{Column, LayoutStrip, StackItem, clamp_origin_to_viewpor
 use crate::ecs::params::{ActiveDisplay, ActiveDisplayMut, Windows};
 use crate::ecs::{
     ActiveDisplayMarker, ActiveWorkspaceMarker, Bounds, DockPosition, FocusedMarker,
-    FullWidthMarker, NativeFullscreenMarker, SelectedVirtualMarker, SendMessageTrigger,
-    SpawnCommandsExt, Timeout, Unmanaged,
+    FullWidthMarker, LocateDockTrigger, NativeFullscreenMarker, SelectedVirtualMarker,
+    SendMessageTrigger, SpawnCommandsExt, Timeout, Unmanaged,
 };
 use crate::events::Event;
 use crate::manager::{Application, Display, Origin, Size, Window, WindowManager, origin_from};
@@ -132,6 +132,7 @@ pub enum Command {
     /// A command to restart the window manager service.
     Restart,
     PrintState,
+    ReloadState,
 }
 
 pub fn register_commands(app: &mut bevy::app::App) {
@@ -142,6 +143,7 @@ pub fn register_commands(app: &mut bevy::app::App) {
             command_quit_handler,
             command_restart_handler,
             print_internal_state_handler,
+            reload_state_handler,
             mouse_to_next_display,
             resize_window,
             command_center_window,
@@ -1355,6 +1357,29 @@ pub fn command_restart_handler(mut messages: MessageReader<Event>) {
     {
         error!("failed to restart service: {err}");
     }
+}
+
+#[instrument(level = Level::DEBUG, skip_all)]
+#[allow(clippy::needless_pass_by_value, clippy::type_complexity)]
+fn reload_state_handler(
+    mut messages: MessageReader<Event>,
+    mut commands: Commands,
+    displays: Query<Entity, With<Display>>,
+) {
+    if !messages.read().any(|event| {
+        matches!(
+            event,
+            Event::Command {
+                command: Command::ReloadState,
+            }
+        )
+    }) {
+        return;
+    }
+    for display_entity in displays {
+        commands.trigger(LocateDockTrigger(display_entity));
+    }
+    commands.trigger(SendMessageTrigger(Event::DisplayChanged));
 }
 
 #[instrument(level = Level::DEBUG, skip_all)]
