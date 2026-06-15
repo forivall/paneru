@@ -6,7 +6,7 @@ use bevy::time::TimeUpdateStrategy;
 use crate::commands::{Command, MouseMove, MoveFocus, Operation};
 use crate::config::Config;
 use crate::ecs::layout::LayoutStrip;
-use crate::ecs::{ActiveWorkspaceMarker, DockPosition, RefreshWindowSizes, Timeout};
+use crate::ecs::{ActiveWorkspaceMarker, DockPosition, RefreshWindowSizes, Timeout, Unmanaged};
 use crate::events::Event;
 use crate::manager::{Display, Origin, Size};
 use crate::{assert_not_on_workspace, assert_on_workspace, assert_window_at, assert_window_size};
@@ -92,6 +92,45 @@ fn test_multi_display_lifecycle() {
                 new_display_entity,
                 "workspace should be child of the new display"
             );
+        })
+        .run(commands);
+}
+
+#[test]
+fn test_display_change_preserves_unmanaged_windows() {
+    let commands = vec![
+        Event::Command {
+            command: Command::PrintState,
+        },
+        Event::Command {
+            command: Command::Window(Operation::Manage),
+        },
+        Event::DisplayChanged,
+    ];
+
+    let harness = TestHarness::new().with_windows(1);
+    harness
+        .on_iteration(1, |world, _state| {
+            let entity = find_window_entity(0, world);
+            assert!(
+                matches!(
+                    world.entity(entity).get::<Unmanaged>(),
+                    Some(Unmanaged::Floating)
+                ),
+                "window should be floating after toggling manage"
+            );
+            assert_not_on_workspace!(world, 0, TEST_WORKSPACE_ID);
+        })
+        .on_iteration(2, |world, _state| {
+            let entity = find_window_entity(0, world);
+            assert!(
+                matches!(
+                    world.entity(entity).get::<Unmanaged>(),
+                    Some(Unmanaged::Floating)
+                ),
+                "display change should preserve floating state"
+            );
+            assert_not_on_workspace!(world, 0, TEST_WORKSPACE_ID);
         })
         .run(commands);
 }

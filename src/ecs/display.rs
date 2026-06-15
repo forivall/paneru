@@ -20,7 +20,7 @@ use crate::config::Config;
 use crate::ecs::layout::LayoutStrip;
 use crate::ecs::{
     ActiveDisplayMarker, ActiveWorkspaceMarker, ReadDisplayProperties, RefreshWindowSizes,
-    SendMessageTrigger, SpawnCommandsExt, Timeout,
+    SendMessageTrigger, SpawnCommandsExt, Timeout, Unmanaged,
 };
 use crate::events::Event;
 use crate::manager::{Display, WindowManager, irect_from};
@@ -34,9 +34,12 @@ pub struct DisplayEventsPlugin;
 impl Plugin for DisplayEventsPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(PreUpdate, display_change_handler);
-        app.add_systems(Update, reconcile_displays)
-            .add_observer(read_display_properties_trigger)
-            .add_observer(cleanup_active_display_marker);
+        app.add_systems(
+            Update,
+            (reconcile_displays, remove_unmanaged_windows_from_layouts),
+        )
+        .add_observer(read_display_properties_trigger)
+        .add_observer(cleanup_active_display_marker);
     }
 }
 
@@ -90,6 +93,33 @@ fn display_change_handler(
         }
     }
     commands.trigger(SendMessageTrigger(Event::SpaceChanged));
+}
+
+#[allow(clippy::needless_pass_by_value)]
+#[instrument(level = Level::DEBUG, skip_all)]
+fn remove_unmanaged_windows_from_layouts(
+    mut messages: MessageReader<Event>,
+    unmanaged_windows: Query<Entity, With<Unmanaged>>,
+    mut workspaces: Query<&mut LayoutStrip>,
+) {
+    if !messages
+        .read()
+        .any(|event| matches!(event, Event::DisplayChanged))
+    {
+        return;
+    }
+
+    for entity in &unmanaged_windows {
+        for mut strip in &mut workspaces {
+            if strip.contains(entity) {
+                debug!(
+                    "removing unmanaged window {entity} from strip {}",
+                    strip.id()
+                );
+                strip.remove(entity);
+            }
+        }
+    }
 }
 
 /// Full reconciliation of the ECS display set against the OS truth.
