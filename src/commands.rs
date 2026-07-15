@@ -19,7 +19,7 @@ use crate::ecs::layout::{Column, LayoutStrip, StackItem, clamp_origin_to_viewpor
 use crate::ecs::params::{ActiveDisplay, ActiveDisplayMut, Windows};
 use crate::ecs::{
     ActiveDisplayMarker, ActiveWorkspaceMarker, Bounds, DockPosition, FocusedMarker,
-    FullWidthMarker, LocateDockTrigger, NativeFullscreenMarker, SelectedVirtualMarker,
+    FullWidthMarker, ReadDisplayProperties, NativeFullscreenMarker, SelectedVirtualMarker,
     SendMessageTrigger, SpawnCommandsExt, Timeout, Unmanaged,
 };
 use crate::events::Event;
@@ -1377,7 +1377,7 @@ fn reload_state_handler(
         return;
     }
     for display_entity in displays {
-        commands.trigger(LocateDockTrigger(display_entity));
+        commands.trigger(ReadDisplayProperties(display_entity));
     }
     commands.trigger(SendMessageTrigger(Event::DisplayChanged));
 }
